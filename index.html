@@ -597,6 +597,14 @@
             margin-bottom: 6px;
         }
 
+        .user-meta-dates {
+            font-size: 11px;
+            color: var(--text-sub);
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 8px;
+            line-height: 1.45;
+        }
+
         .mini-btn {
             border: none;
             border-radius: 5px;
@@ -774,15 +782,53 @@
             <div style="background:var(--pill-inactive); padding:10px; border-radius:8px; margin-bottom:12px;">
                 <div style="font-size:11px; font-weight:700; color:var(--green-active); margin-bottom:6px;">+ Add New User</div>
                 <input type="text" id="newUserName" class="fav-input" style="width:100%; margin-bottom:6px;" placeholder="User Name (e.g. Aman)">
-                <div style="display:flex; gap:6px; margin-bottom:8px;">
+                <div style="display:flex; gap:6px; margin-bottom:6px;">
                     <input type="text" id="newUserId" class="fav-input" style="text-transform:lowercase;" placeholder="User ID (e.g. aman01)">
                     <input type="text" id="newUserPin" class="fav-input" placeholder="PIN (min 4 chars)">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+                    <div>
+                        <label style="font-size:10px; color:var(--text-sub); display:block; margin-bottom:2px;">Join Date</label>
+                        <input type="date" id="newUserJoinDate" class="fav-input" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="font-size:10px; color:var(--text-sub); display:block; margin-bottom:2px;">Expiry Date (Optional)</label>
+                        <input type="date" id="newUserExpiryDate" class="fav-input" style="width:100%;">
+                    </div>
                 </div>
                 <button class="scan-action-btn" style="width:100%; justify-content:center;" onclick="createNewUser()">Create User Access</button>
             </div>
 
             <div style="font-size:11px; font-weight:700; color:var(--text-sub); margin-bottom:6px;">Saved Users (Supabase)</div>
             <div id="adminUsersList"></div>
+        </div>
+    </div>
+
+    <!-- Edit Expiry Modal (Admin Only) -->
+    <div class="modal-overlay" id="editExpiryModal" onclick="if(event.target===this) closeEditExpiryModal()">
+        <div class="modal-box">
+            <div class="modal-head">
+                <div>
+                    <h3 style="color:var(--pill-active); font-size:16px;">📅 Edit Access Expiry</h3>
+                    <span id="editExpiryTargetLabel" style="font-size:11px; color:var(--text-sub);">-</span>
+                </div>
+                <button class="icon-btn" onclick="closeEditExpiryModal()">✕</button>
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label style="font-size:11px; color:var(--text-sub); display:block; margin-bottom:4px;">Join Date</label>
+                <input type="date" id="editJoinDateInput" class="fav-input" style="width:100%;">
+            </div>
+
+            <div style="margin-bottom:12px;">
+                <label style="font-size:11px; color:var(--text-sub); display:block; margin-bottom:4px;">Expiry Date (Blank = No Expiry)</label>
+                <input type="date" id="editExpiryDateInput" class="fav-input" style="width:100%;">
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="scan-action-btn" style="flex:1; justify-content:center;" onclick="saveUserExpiry()">💾 Save Dates</button>
+                <button class="mini-btn" style="background:#334155; color:#fff; padding:8px 12px;" onclick="clearUserExpiry()">∞ No Expiry</button>
+            </div>
         </div>
     </div>
 
@@ -863,6 +909,8 @@
         let allScannedData = [];
         let activeScanAbortController = null;
         let backGuardActive = false;
+        let adminUsersMap = {};
+        let editingExpiryUserId = "";
 
         let authToken = localStorage.getItem("spy_eye_auth_token") || "";
         let currentUser = JSON.parse(localStorage.getItem("spy_eye_user") || "null");
@@ -870,6 +918,17 @@
         let favouriteStocks = JSON.parse(localStorage.getItem("gtf_fav_stocks_v2") || '{"BSOFT":0, "DIXON":0, "RELIANCE":0, "CIPLA":0}');
         let backendUrl = localStorage.getItem("gtf_eye_backend_url") || "https://stock-scanning-eye.onrender.com";
         document.getElementById("backendUrlInput").value = backendUrl;
+
+        function todayIsoDate() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function setDefaultNewUserDates() {
+            const joinEl = document.getElementById("newUserJoinDate");
+            const expEl = document.getElementById("newUserExpiryDate");
+            if (joinEl && !joinEl.value) joinEl.value = todayIsoDate();
+            if (expEl) expEl.value = "";
+        }
 
         function authHeaders(extra = {}) {
             const h = { ...extra };
@@ -942,6 +1001,7 @@
             document.getElementById("activeUserLabel").innerText = `👤 ${currentUser.name} (${currentUser.role.toUpperCase()})`;
             document.getElementById("adminUsersBtn").style.display = isAdmin ? "flex" : "none";
             document.getElementById("alertSettingsBtn").style.display = isAdmin ? "flex" : "none";
+            setDefaultNewUserDates();
             enableSessionBackGuard();
 
             renderFavChips();
@@ -968,7 +1028,10 @@
             const m = document.getElementById("adminUsersModal");
             const opening = m.style.display !== "flex";
             m.style.display = opening ? "flex" : "none";
-            if (opening) loadAdminUsers();
+            if (opening) {
+                setDefaultNewUserDates();
+                loadAdminUsers();
+            }
         }
 
         async function loadAdminUsers() {
@@ -979,38 +1042,98 @@
                 if (res.status === 401 || res.status === 403) return handleUnauthorized();
                 const data = await res.json();
                 const users = data.users || [];
+                adminUsersMap = {};
+                users.forEach(u => { adminUsersMap[u.user_id] = u; });
+
                 if (!users.length) {
                     listEl.innerHTML = `<div style="color:var(--text-sub); font-size:12px;">Abhi koi user add nahi hai.</div>`;
                     return;
                 }
-                listEl.innerHTML = users.map(u => `
-                    <div class="user-item-card">
-                        <div class="user-item-top">
-                            <div>
-                                <b>${u.name}</b> <span style="color:var(--text-sub);">(@${u.user_id})</span>
-                                <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--pill-active);">PIN: ${u.pin}</div>
+                listEl.innerHTML = users.map(u => {
+                    const isExpired = Boolean(u.expired);
+                    const statusLabel = !u.active ? "DISABLED" : (isExpired ? "EXPIRED" : "ACTIVE");
+                    const statusColor = (!u.active || isExpired) ? "var(--red-active)" : "var(--green-active)";
+                    const expText = u.expires_at ? u.expires_at : "No Expiry";
+
+                    return `
+                        <div class="user-item-card">
+                            <div class="user-item-top">
+                                <div>
+                                    <b>${u.name}</b> <span style="color:var(--text-sub);">(@${u.user_id})</span>
+                                    <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--pill-active);">PIN: ${u.pin}</div>
+                                </div>
+                                <span style="font-size:11px; font-weight:700; color:${statusColor};">
+                                    ${statusLabel}
+                                </span>
                             </div>
-                            <span style="font-size:11px; font-weight:700; color:${u.active ? 'var(--green-active)' : 'var(--red-active)'};">
-                                ${u.active ? 'ACTIVE' : 'DISABLED'}
-                            </span>
+                            <div class="user-meta-dates">
+                                Joined: <b>${u.join_date || "-"}</b> • Expiry: <b>${expText}</b>
+                            </div>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button class="mini-btn" style="background:#0284c7; color:#fff;" onclick="copyUserLogin('${u.user_id}', '${u.pin}')">📋 Copy Login</button>
+                                <button class="mini-btn" style="background:var(--pill-active); color:#031c26;" onclick="openEditExpiryModal('${u.user_id}')">📅 Edit Expiry</button>
+                                <button class="mini-btn" style="background:#334155; color:#fff;" onclick="toggleUserActive('${u.user_id}', ${!u.active})">
+                                    ${u.active ? 'Disable' : 'Enable'}
+                                </button>
+                                <button class="mini-btn" style="background:var(--red-active); color:#fff;" onclick="deleteUser('${u.user_id}')">🗑 Remove</button>
+                            </div>
                         </div>
-                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button class="mini-btn" style="background:#0284c7; color:#fff;" onclick="copyUserLogin('${u.user_id}', '${u.pin}')">📋 Copy Login</button>
-                            <button class="mini-btn" style="background:#334155; color:#fff;" onclick="toggleUserActive('${u.user_id}', ${!u.active})">
-                                ${u.active ? 'Disable' : 'Enable'}
-                            </button>
-                            <button class="mini-btn" style="background:var(--red-active); color:#fff;" onclick="deleteUser('${u.user_id}')">🗑 Remove</button>
-                        </div>
-                    </div>
-                `).join("");
+                    `;
+                }).join("");
             } catch (e) {
                 listEl.innerHTML = `<div style="color:var(--red-active); font-size:12px;">Failed to load users.</div>`;
             }
         }
 
+        function openEditExpiryModal(uid) {
+            if (!currentUser || currentUser.role !== "admin") return;
+            const u = adminUsersMap[uid];
+            if (!u) return;
+            editingExpiryUserId = uid;
+            document.getElementById("editExpiryTargetLabel").innerText = `${u.name} (@${u.user_id})`;
+            document.getElementById("editJoinDateInput").value = u.join_date || todayIsoDate();
+            document.getElementById("editExpiryDateInput").value = u.expires_at || "";
+            document.getElementById("editExpiryModal").style.display = "flex";
+        }
+
+        function closeEditExpiryModal() {
+            editingExpiryUserId = "";
+            document.getElementById("editExpiryModal").style.display = "none";
+        }
+
+        async function saveUserExpiry() {
+            if (!editingExpiryUserId) return;
+            const join_date = document.getElementById("editJoinDateInput").value || todayIsoDate();
+            const expires_at = document.getElementById("editExpiryDateInput").value || null;
+
+            try {
+                const res = await fetch(`${backendUrl}/api/admin/users/${encodeURIComponent(editingExpiryUserId)}`, {
+                    method: "PATCH",
+                    headers: authHeaders({ "Content-Type": "application/json" }),
+                    body: JSON.stringify({ join_date, expires_at })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === "success") {
+                    closeEditExpiryModal();
+                    loadAdminUsers();
+                } else {
+                    alert(data.message || "Could not update dates.");
+                }
+            } catch (e) {
+                alert("Network error while updating dates.");
+            }
+        }
+
+        async function clearUserExpiry() {
+            if (!editingExpiryUserId) return;
+            document.getElementById("editExpiryDateInput").value = "";
+            await saveUserExpiry();
+        }
+
         function copyUserLogin(uid, pin) {
             const appLink = `${window.location.origin}${window.location.pathname}`;
-            const text = `SPY EYE Scanner Access\nLink: ${appLink}\nUser ID: ${uid}\nPIN: ${pin}`;
+            const exp = adminUsersMap[uid] && adminUsersMap[uid].expires_at ? `\nValid Till: ${adminUsersMap[uid].expires_at}` : "";
+            const text = `SPY EYE Scanner Access\nLink: ${appLink}\nUser ID: ${uid}\nPIN: ${pin}${exp}`;
             if (navigator.clipboard) {
                 navigator.clipboard.writeText(text).then(() => alert("Login details copied!"));
             } else {
@@ -1022,6 +1145,8 @@
             const name = document.getElementById("newUserName").value.trim();
             const user_id = document.getElementById("newUserId").value.trim().toLowerCase();
             const pin = document.getElementById("newUserPin").value.trim();
+            const join_date = document.getElementById("newUserJoinDate").value || todayIsoDate();
+            const expires_at = document.getElementById("newUserExpiryDate").value || null;
 
             if (!pin || pin.length < 4) {
                 alert("PIN kam se kam 4 characters ka hona chahiye.");
@@ -1032,13 +1157,15 @@
                 const res = await fetch(`${backendUrl}/api/admin/users`, {
                     method: "POST",
                     headers: authHeaders({ "Content-Type": "application/json" }),
-                    body: JSON.stringify({ name, user_id, pin })
+                    body: JSON.stringify({ name, user_id, pin, join_date, expires_at })
                 });
                 const data = await res.json();
                 if (res.ok && data.status === "success") {
                     document.getElementById("newUserName").value = "";
                     document.getElementById("newUserId").value = "";
                     document.getElementById("newUserPin").value = "";
+                    document.getElementById("newUserJoinDate").value = todayIsoDate();
+                    document.getElementById("newUserExpiryDate").value = "";
                     loadAdminUsers();
                 } else {
                     alert(data.message || "Could not create user.");
