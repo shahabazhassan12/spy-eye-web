@@ -625,7 +625,6 @@
                     <h2 style="color:var(--pill-active); font-size:18px; font-weight:800;">SPY EYE LOGIN</h2>
                     <span style="font-size:11px; color:var(--text-sub);">Authorized Access Only</span>
                 </div>
-                <button class="icon-btn" onclick="toggleUrlModal()" title="Server URL">🔗</button>
             </div>
 
             <div style="margin-bottom:10px;">
@@ -651,7 +650,7 @@
             <div class="header-actions">
                 <button class="icon-btn" id="adminUsersBtn" style="display:none;" onclick="toggleAdminUsersModal()" title="Manage Users">👥</button>
                 <button class="icon-btn alert-disabled" id="alertSettingsBtn" style="display:none;" onclick="toggleAlertModal()" title="Telegram Alerts">🔔</button>
-                <button class="icon-btn" onclick="toggleUrlModal()" title="Server URL">🔗</button>
+                <button class="icon-btn" id="serverUrlBtn" style="display:none;" onclick="toggleUrlModal()" title="Server URL">🔗</button>
                 <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Theme">☀️</button>
                 <button class="icon-btn logout-btn" onclick="logoutUser()" title="Logout" aria-label="Logout">
                     <svg viewBox="0 0 24 24">
@@ -889,7 +888,7 @@
         </div>
     </div>
 
-    <!-- Server URL Modal -->
+    <!-- Server URL Modal (Admin Only) -->
     <div class="modal-overlay" id="urlModal" onclick="if(event.target===this) toggleUrlModal()">
         <div class="modal-box">
             <h3 style="color:var(--pill-active); font-size:16px; margin-bottom:10px;">Render API URL</h3>
@@ -1001,6 +1000,7 @@
             document.getElementById("activeUserLabel").innerText = `👤 ${currentUser.name} (${currentUser.role.toUpperCase()})`;
             document.getElementById("adminUsersBtn").style.display = isAdmin ? "flex" : "none";
             document.getElementById("alertSettingsBtn").style.display = isAdmin ? "flex" : "none";
+            document.getElementById("serverUrlBtn").style.display = isAdmin ? "flex" : "none";
             setDefaultNewUserDates();
             enableSessionBackGuard();
 
@@ -1213,10 +1213,12 @@
         initTheme();
 
         function toggleUrlModal() {
+            if (!currentUser || currentUser.role !== "admin") return;
             const m = document.getElementById("urlModal");
             m.style.display = m.style.display === "flex" ? "none" : "flex";
         }
         function saveBackendUrl() {
+            if (!currentUser || currentUser.role !== "admin") return;
             const val = document.getElementById("backendUrlInput").value.trim().replace(/\/$/, "");
             if (val) {
                 backendUrl = val;
