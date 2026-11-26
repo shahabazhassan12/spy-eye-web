@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPY EYE - STOCK ZONE SCANNER</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #031c26;
+            --bg-card: rgba(9, 40, 52, 0.65);
+            --bg-card-hover: rgba(14, 58, 75, 0.9);
+            --border-card: rgba(56, 189, 248, 0.2);
+            --pill-active: #f5b324;
+            --pill-inactive: #08212d;
+            --text-main: #ffffff;
+            --text-sub: #90a4ae;
+            --green-active: #00e676;
+            --red-active: #ff5252;
+        }
+
+        body.light-theme {
+            --bg-page: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8fafc;
+            --border-card: #cbd5e1;
+            --pill-active: #d97706;
+            --pill-inactive: #e2e8f0;
+            --text-main: #0f172a;
+            --text-sub: #64748b;
+            --green-active: #059669;
+            --red-active: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px 60px;
+        }
+
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1100px;
+            margin: 0 auto 12px;
+            width: 100%;
+            gap: 8px;
+        }
+
+        .scanner-heading {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-align: center;
+            flex: 1;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .icon-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            color: var(--pill-active);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .icon-btn.alert-active {
+            color: var(--green-active);
+            border-color: rgba(0, 230, 118, 0.4);
+            box-shadow: 0 0 8px rgba(0, 230, 118, 0.2);
+        }
+
+        .icon-btn.alert-disabled {
+            color: var(--text-sub);
+            opacity: 0.5;
+        }
+
+        .status-banner {
+            max-width: 1100px;
+            margin: 0 auto 14px;
+            width: 100%;
+            background: rgba(14, 58, 75, 0.5);
+            border: 1px solid var(--border-card);
+            border-radius: 8px;
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 12px;
+        }
+
+        .status-badge {
+            font-weight: 700;
+            color: var(--pill-active);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-container {
+            max-width: 1100px;
+            margin: 0 auto 16px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .top-switches-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .top-switches-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .switch-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .switch-label {
+            font-size: 11px;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        .pill-group {
+            display: flex;
+            background: var(--pill-inactive);
+            border: 1px solid var(--border-card);
+            border-radius: 30px;
+            padding: 3px;
+            width: 100%;
+            max-width: 340px;
+        }
+
+        .pill-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 24px;
+            cursor: pointer;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .pill-btn.active {
+            background: var(--pill-active);
+            color: #031c26;
+            box-shadow: 0 2px 8px rgba(245, 179, 36, 0.3);
+        }
+
+        .sector-scroll-bar {
+            display: flex;
+            overflow-x: auto;
+            gap: 8px;
+            padding: 4px 0 8px;
+            scrollbar-width: thin;
+        }
+
+        .sector-scroll-bar::-webkit-scrollbar { height: 4px; }
+        .sector-scroll-bar::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.3);
+            border-radius: 4px;
+        }
+
+        .sector-pill {
+            background: var(--pill-inactive);
+            border: 1px solid var(--border-card);
+            color: var(--text-sub);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .sector-pill.active {
+            background: #0284c7;
+            color: #ffffff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+        }
+
+        .sector-pill.fav-pill.active {
+            background: var(--pill-active);
+            color: #031c26;
+            border-color: var(--pill-active);
+        }
+
+        .sector-pill.part-pill { border-color: rgba(245, 179, 36, 0.35); }
+        .sector-pill.part-pill.active {
+            background: var(--pill-active);
+            color: #031c26;
+            border-color: var(--pill-active);
+        }
+
+        .timeframe-bar-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 4px 0 12px;
+        }
+
+        .timeframe-pill-btn {
+            background: rgba(9, 40, 52, 0.7);
+            border: 1px solid var(--border-card);
+            color: var(--text-sub);
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .timeframe-pill-btn.active {
+            background: var(--green-active);
+            color: #031c26;
+            font-weight: 800;
+            border-color: var(--green-active);
+            box-shadow: 0 0 10px rgba(0, 230, 118, 0.3);
+        }
+
+        .scan-action-btn {
+            background: var(--pill-active);
+            color: #031c26;
+            border: none;
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .scan-action-btn:active { transform: scale(0.96); }
+
+        .fav-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 6px;
+        }
+
+        .fav-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--pill-active);
+            margin-bottom: 8px;
+        }
+
+        .fav-input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .fav-input {
+            flex: 1;
+            min-width: 140px;
+            background: var(--pill-inactive);
+            border: 1px solid var(--border-card);
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .fav-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .fav-chip {
+            background: var(--pill-inactive);
+            border: 1px solid var(--border-card);
+            color: var(--text-main);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .fav-chip-price {
+            color: var(--green-active);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+        }
+
+        .fav-chip span.remove-btn {
+            color: var(--red-active);
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .stocks-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 992px) { .stocks-grid { grid-template-columns: repeat(4, 1fr); } }
+        @media (max-width: 650px) { .stocks-grid { grid-template-columns: repeat(2, 1fr); } }
+
+        .stock-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 12px;
+            padding: 20px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            min-height: 100px;
+            position: relative;
+        }
+
+        .stock-box:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+            border-color: var(--pill-active);
+        }
+
+        .stock-box-name {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--text-main);
+        }
+
+        .stock-box-badge {
+            font-size: 9px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 6px;
+            text-transform: uppercase;
+        }
+
+        .stock-box-sub {
+            font-size: 10px;
+            color: var(--text-sub);
+            margin-top: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .badge-demand {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--green-active);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+        }
+
+        .badge-supply {
+            background: rgba(255, 82, 82, 0.15);
+            color: var(--red-active);
+            border: 1px solid rgba(255, 82, 82, 0.3);
+        }
+
+        .load-more-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 24px 0 30px;
+        }
+
+        .btn-load-more {
+            background: var(--green-active);
+            color: #031c26;
+            font-size: 13px;
+            font-weight: 800;
+            border: none;
+            padding: 9px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .auth-overlay {
+            display: flex;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #031c26;
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #092834;
+            border: 1px solid var(--border-card);
+            border-radius: 14px;
+            padding: 20px;
+            width: 100%;
+            max-width: 440px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-card);
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 13px;
+        }
+
+        .detail-row span:first-child { color: var(--text-sub); }
+        .detail-row span:last-child { font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+        .btn-chart {
+            display: block;
+            text-align: center;
+            background: var(--pill-active);
+            color: #031c26;
+            text-decoration: none;
+            font-weight: 800;
+            padding: 11px;
+            border-radius: 8px;
+            margin-top: 16px;
+            font-size: 13px;
+        }
+
+        .alert-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--pill-inactive);
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #334155;
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: var(--green-active); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .tf-checks {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .tf-check-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            background: var(--pill-inactive);
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .user-item-card {
+            background: var(--pill-inactive);
+            border: 1px solid var(--border-card);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .user-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .mini-btn {
+            border: none;
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Login Gate -->
+    <div class="auth-overlay" id="loginGate">
+        <div class="modal-box">
+            <div class="modal-head">
+                <div>
+                    <h2 style="color:var(--pill-active); font-size:18px; font-weight:800;">SPY EYE LOGIN</h2>
+                    <span style="font-size:11px; color:var(--text-sub);">Authorized Access Only</span>
+                </div>
+                <button class="icon-btn" onclick="toggleUrlModal()" title="Server URL">🔗</button>
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label style="font-size:11px; color:var(--text-sub); display:block; margin-bottom:4px;">User ID</label>
+                <input type="text" id="loginUserId" class="fav-input" style="width:100%; text-transform:lowercase;" placeholder="Enter User ID" onkeydown="if(event.key==='Enter') submitLogin()">
+            </div>
+
+            <div style="margin-bottom:12px;">
+                <label style="font-size:11px; color:var(--text-sub); display:block; margin-bottom:4px;">Access PIN</label>
+                <input type="password" id="loginPin" class="fav-input" style="width:100%;" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') submitLogin()">
+            </div>
+
+            <div id="loginErrorMsg" style="color:var(--red-active); font-size:12px; margin-bottom:10px; min-height:16px;"></div>
+
+            <button class="scan-action-btn" style="width:100%; justify-content:center; padding:10px;" onclick="submitLogin()">🔐 Login to SPY EYE</button>
+        </div>
+    </div>
+
+    <div id="mainAppContent" style="display:none; width:100%;">
+        <header class="app-header">
+            <div style="font-size:11px; color:var(--text-sub); font-weight:700;" id="activeUserLabel">-</div>
+            <div class="scanner-heading">SPY EYE Scanner</div>
+            <div class="header-actions">
+                <button class="icon-btn" id="adminUsersBtn" style="display:none;" onclick="toggleAdminUsersModal()" title="Manage Users">👥</button>
+                <button class="icon-btn alert-disabled" id="alertSettingsBtn" onclick="toggleAlertModal()" title="Telegram Alerts">🔔</button>
+                <button class="icon-btn" onclick="toggleUrlModal()" title="Server URL">🔗</button>
+                <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Theme">☀️</button>
+                <button class="icon-btn" onclick="logoutUser()" title="Logout">🚪</button>
+            </div>
+        </header>
+
+        <div class="status-banner">
+            <div class="status-badge">
+                <span>📍 Active Target:</span>
+                <span id="activeContextText" style="color:#ffffff;">NIFTY 50 (Daily)</span>
+            </div>
+            <div id="scanIndicatorText" style="color:var(--text-sub);">Ready to Scan</div>
+        </div>
+
+        <div class="filter-container">
+            <div class="top-switches-row">
+                <div class="switch-block">
+                    <div class="pill-group" id="criteriaPillGroup">
+                        <button class="pill-btn" data-val="Approaching">Approaching</button>
+                        <button class="pill-btn" data-val="In Zone">In Zone</button>
+                        <button class="pill-btn active" data-val="ALL">All</button>
+                    </div>
+                    <span class="switch-label">Select Criteria</span>
+                </div>
+
+                <div class="switch-block">
+                    <div class="pill-group" id="zonePillGroup">
+                        <button class="pill-btn" data-val="Demand">Demand</button>
+                        <button class="pill-btn" data-val="Supply">Supply</button>
+                        <button class="pill-btn active" data-val="ALL">All</button>
+                    </div>
+                    <span class="switch-label">Select Zone Type</span>
+                </div>
+
+                <div class="switch-block">
+                    <div class="pill-group" id="modePillGroup">
+                        <button class="pill-btn" data-val="Standard Mode">Standard Mode</button>
+                        <button class="pill-btn active" data-val="PRO Mode">PRO Mode</button>
+                    </div>
+                    <span class="switch-label">Select Mode</span>
+                </div>
+            </div>
+
+            <div class="sector-scroll-bar" id="sectorBar">
+                <button class="sector-pill fav-pill" data-sector="Favourites">⭐ My Favourites</button>
+                <button class="sector-pill active" data-sector="NIFTY_50">Nifty 50</button>
+                <button class="sector-pill" data-sector="NIFTY_500">Nifty 500</button>
+                <button class="sector-pill" data-sector="NIFTY_BANK">Nifty Bank</button>
+                <button class="sector-pill" data-sector="FINNIFTY">Finnifty</button>
+                <button class="sector-pill" data-sector="NIFTY_AUTO">Nifty Auto</button>
+                <button class="sector-pill" data-sector="NIFTY_PVT_BANK">Nifty Private Bank</button>
+                <button class="sector-pill" data-sector="NIFTY_FMCG">Nifty FMCG</button>
+                <button class="sector-pill" data-sector="NIFTY_ENERGY">Nifty Energy</button>
+                <button class="sector-pill" data-sector="NIFTY_INFRA">Nifty Infra</button>
+                <button class="sector-pill" data-sector="NIFTY_IT">Nifty IT</button>
+                <button class="sector-pill" data-sector="NIFTY_MEDIA">Nifty Media</button>
+                <button class="sector-pill" data-sector="NIFTY_METAL">Nifty Metal</button>
+                <button class="sector-pill" data-sector="NIFTY_MNC">Nifty MNC</button>
+                <button class="sector-pill" data-sector="NIFTY_PHARMA">Nifty Pharma</button>
+                <button class="sector-pill" data-sector="NIFTY_PSU_BANK">Nifty PSU Bank</button>
+                <button class="sector-pill" data-sector="NIFTY_REALTY">Nifty Reality</button>
+                <button class="sector-pill" data-sector="NIFTY_SERVICE">Nifty Service Sector</button>
+                <button class="sector-pill" data-sector="NIFTY_CONSUMPTION">Nifty Consumption</button>
+                <button class="sector-pill" data-sector="NIFTY_NEXT_50">Nifty Next 50</button>
+                <button class="sector-pill" data-sector="NIFTY_100">Nifty 100</button>
+                <button class="sector-pill" data-sector="NIFTY_200">Nifty 200</button>
+                <button class="sector-pill" data-sector="NIFTY_MIDCAP">Nifty Midcap</button>
+                <button class="sector-pill" data-sector="NIFTY_MIDCAP_50">Nifty Mid Cap 50</button>
+                <button class="sector-pill" data-sector="NIFTY_MIDCAP_100">Nifty Midcap 100</button>
+                <button class="sector-pill" data-sector="NIFTY_SMALLCAP_50">Nifty Small Cap 50</button>
+                <button class="sector-pill" data-sector="NIFTY_SMALLCAP_100">Nifty Smallcap 100</button>
+                <button class="sector-pill" data-sector="NIFTY_SMALLCAP_250">Nifty Smallcap 250</button>
+                <button class="sector-pill" data-sector="NIFTY_MICROCAP_250">Nifty Microcap 250</button>
+            </div>
+
+            <div class="sector-scroll-bar" id="nsePartsBar">
+                <span style="font-size:11px; color:var(--pill-active); font-weight:700; align-self:center; white-space:nowrap;">📦 Full NSE Parts:</span>
+            </div>
+
+            <div class="fav-box" id="favBoxContainer">
+                <div class="fav-header">
+                    <span>⭐ My Favourites & Any NSE Stock Scanner (2,700+ Equities)</span>
+                    <span id="favCount" style="color:var(--text-sub); font-size:11px;">0 saved</span>
+                </div>
+                <div class="fav-input-group">
+                    <input type="text" id="favInput" class="fav-input" style="text-transform:uppercase;" placeholder="Symbol (e.g. BSOFT, DIXON, ZOMATO, SUZLON)" onkeydown="if(event.key==='Enter') scanSingleTypedStock()">
+                    <button class="scan-action-btn" style="padding:6px 12px; font-size:11px; background:#0284c7; color:#fff;" onclick="scanSingleTypedStock()">🔍 Scan Now</button>
+                    <button class="scan-action-btn" style="padding:6px 12px; font-size:11px;" onclick="addStockToFav()">+ Save</button>
+                </div>
+                <div class="fav-chips" id="favChips"></div>
+            </div>
+
+            <div class="timeframe-bar-wrapper" id="timeframeBar">
+                <button class="timeframe-pill-btn active" data-tf="Daily">Daily</button>
+                <button class="timeframe-pill-btn" data-tf="Weekly">Weekly</button>
+                <button class="timeframe-pill-btn" data-tf="Monthly">Monthly</button>
+                <button class="timeframe-pill-btn" data-tf="Quarterly">Quarterly</button>
+                <button class="timeframe-pill-btn" data-tf="Half Yearly">Half Yearly</button>
+                <button class="timeframe-pill-btn" data-tf="Yearly">Yearly</button>
+                <button class="scan-action-btn" id="manualScanBtn" onclick="runManualScan()">⚡ Sync Scan</button>
+            </div>
+        </div>
+
+        <div class="stocks-grid" id="stocksGrid">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 48px; color: var(--text-sub);">
+                Ready to Scan. Tap <b>⚡ Sync Scan</b> or select any Sector / NSE Part above to start inspection.
+            </div>
+        </div>
+
+        <div class="load-more-container" id="loadMoreBox" style="display:none;">
+            <button class="btn-load-more" id="loadMoreBtn" onclick="scanNextBatchPage()">Scan Next Batch (+24 Stocks)...</button>
+        </div>
+    </div>
+
+    <!-- Admin User Manager Modal -->
+    <div class="modal-overlay" id="adminUsersModal" onclick="if(event.target===this) toggleAdminUsersModal()">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3 style="color:var(--pill-active); font-size:16px;">👥 Admin User Manager</h3>
+                <button class="icon-btn" onclick="toggleAdminUsersModal()">✕</button>
+            </div>
+
+            <div style="background:var(--pill-inactive); padding:10px; border-radius:8px; margin-bottom:12px;">
+                <div style="font-size:11px; font-weight:700; color:var(--green-active); margin-bottom:6px;">+ Add New User</div>
+                <input type="text" id="newUserName" class="fav-input" style="width:100%; margin-bottom:6px;" placeholder="User Name (e.g. Aman)">
+                <div style="display:flex; gap:6px; margin-bottom:8px;">
+                    <input type="text" id="newUserId" class="fav-input" style="text-transform:lowercase;" placeholder="User ID (e.g. aman01)">
+                    <input type="text" id="newUserPin" class="fav-input" placeholder="PIN (min 4 chars)">
+                </div>
+                <button class="scan-action-btn" style="width:100%; justify-content:center;" onclick="createNewUser()">Create User Access</button>
+            </div>
+
+            <div style="font-size:11px; font-weight:700; color:var(--text-sub); margin-bottom:6px;">Saved Users (Supabase)</div>
+            <div id="adminUsersList"></div>
+        </div>
+    </div>
+
+    <!-- Inspector Modal -->
+    <div class="modal-overlay" id="inspectorModal" onclick="if(event.target===this) closeInspector()">
+        <div class="modal-box">
+            <div class="modal-head">
+                <div>
+                    <h3 id="modalStockSymbol" style="font-size: 18px; font-weight: 800;">-</h3>
+                    <span id="modalZoneBadge" class="stock-box-badge badge-demand">-</span>
+                </div>
+                <button class="icon-btn" onclick="closeInspector()">✕</button>
+            </div>
+
+            <div class="detail-row"><span>Mode</span><span id="modalMode">-</span></div>
+            <div class="detail-row"><span>Trend (ITF Breach)</span><span id="modalTrend" style="color:var(--pill-active);">-</span></div>
+            <div class="detail-row"><span>Status</span><span id="modalStatus" style="color:var(--pill-active);">-</span></div>
+            <div class="detail-row"><span>Freshness</span><span id="modalFreshness" style="color:var(--green-active);">-</span></div>
+            <div class="detail-row"><span>Current Market Price (CMP)</span><span id="modalCmp">-</span></div>
+            <div class="detail-row"><span>Proximal Line (Entry)</span><span id="modalProximal" style="color:var(--green-active);">-</span></div>
+            <div class="detail-row"><span>Distal Line (Stop Loss)</span><span id="modalDistal" style="color:var(--red-active);">-</span></div>
+            <div class="detail-row"><span>Target (1:2 RR)</span><span id="modalTarget" style="color:var(--pill-active);">-</span></div>
+            <div class="detail-row"><span>Distance to Zone</span><span id="modalProximity">-</span></div>
+            <div class="detail-row"><span>Trade Score</span><span id="modalScore" style="color:var(--pill-active);">7/7</span></div>
+
+            <a id="modalChartBtn" class="btn-chart" href="#" target="_blank">Open In TradingView ↗</a>
+        </div>
+    </div>
+
+    <!-- Telegram Alert Modal -->
+    <div class="modal-overlay" id="alertModal" onclick="if(event.target===this) toggleAlertModal()">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3 style="color:var(--pill-active); font-size:16px;">🔔 Telegram Alert Controls</h3>
+                <button class="icon-btn" onclick="toggleAlertModal()">✕</button>
+            </div>
+
+            <div class="alert-row">
+                <span style="font-size:13px; font-weight:600;">Telegram Alerts Status</span>
+                <label class="switch">
+                    <input type="checkbox" id="masterAlertSwitch" onchange="saveAlertSettings()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <p style="font-size:11px; color:var(--text-sub); margin-bottom:8px;">Send alerts only for selected Timeframes:</p>
+            <div class="tf-checks">
+                <label class="tf-check-item"><input type="checkbox" class="tf-alert-check" value="Daily" checked onchange="saveAlertSettings()"> Daily</label>
+                <label class="tf-check-item"><input type="checkbox" class="tf-alert-check" value="Weekly" checked onchange="saveAlertSettings()"> Weekly</label>
+                <label class="tf-check-item"><input type="checkbox" class="tf-alert-check" value="Monthly" checked onchange="saveAlertSettings()"> Monthly</label>
+                <label class="tf-check-item"><input type="checkbox" class="tf-alert-check" value="Quarterly" checked onchange="saveAlertSettings()"> Quarterly</label>
+                <label class="tf-check-item"><input type="checkbox" class="tf-alert-check" value="Half Yearly" checked onchange="saveAlertSettings()"> Half Yearly</label>
+                <label class="tf-check-item"><input type="checkbox" class="tf-alert-check" value="Yearly" checked onchange="saveAlertSettings()"> Yearly</label>
+            </div>
+
+            <button class="scan-action-btn" style="width:100%; justify-content:center; margin-bottom:8px;" onclick="testTelegramAlertDirect()">🧪 Test Telegram Bot Now</button>
+            <button class="scan-action-btn" style="width:100%; justify-content:center; background:#334155; color:#fff;" onclick="toggleAlertModal()">Close & Apply</button>
+        </div>
+    </div>
+
+    <!-- Server URL Modal -->
+    <div class="modal-overlay" id="urlModal" onclick="if(event.target===this) toggleUrlModal()">
+        <div class="modal-box">
+            <h3 style="color:var(--pill-active); font-size:16px; margin-bottom:10px;">Render API URL</h3>
+            <input type="text" id="backendUrlInput" style="width:100%; background:var(--pill-inactive); border:1px solid var(--border-card); color:var(--text-main); padding:10px; border-radius:6px; font-size:13px; margin-bottom:12px;" placeholder="https://stock-scanning-eye.onrender.com">
+            <button class="scan-action-btn" style="width:100%; justify-content:center;" onclick="saveBackendUrl()">Save URL</button>
+        </div>
+    </div>
+
+    <script>
+        let currentCriteria = "ALL";
+        let currentZoneType = "ALL";
+        let currentMode = "PRO Mode";
+        let currentTimeframe = "Daily";
+        let currentSector = "NIFTY_50";
+        let currentPage = 1;
+        let hasMorePages = false;
+        let allScannedData = [];
+        let activeScanAbortController = null;
+
+        let authToken = localStorage.getItem("spy_eye_auth_token") || "";
+        let currentUser = JSON.parse(localStorage.getItem("spy_eye_user") || "null");
+
+        let favouriteStocks = JSON.parse(localStorage.getItem("gtf_fav_stocks_v2") || '{"BSOFT":0, "DIXON":0, "RELIANCE":0, "CIPLA":0}');
+        let backendUrl = localStorage.getItem("gtf_eye_backend_url") || "https://stock-scanning-eye.onrender.com";
+        document.getElementById("backendUrlInput").value = backendUrl;
+
+        function authHeaders(extra = {}) {
+            const h = { ...extra };
+            if (authToken) h["Authorization"] = `Bearer ${authToken}`;
+            return h;
+        }
+
+        function handleUnauthorized() {
+            authToken = "";
+            currentUser = null;
+            localStorage.removeItem("spy_eye_auth_token");
+            localStorage.removeItem("spy_eye_user");
+            document.getElementById("mainAppContent").style.display = "none";
+            document.getElementById("loginGate").style.display = "flex";
+        }
+
+        async function submitLogin() {
+            const uid = document.getElementById("loginUserId").value.trim().toLowerCase();
+            const pin = document.getElementById("loginPin").value.trim();
+            const errEl = document.getElementById("loginErrorMsg");
+            errEl.innerText = "";
+
+            if (!uid || !pin) {
+                errEl.innerText = "User ID aur PIN dono daalo.";
+                return;
+            }
+
+            try {
+                const res = await fetch(`${backendUrl}/api/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ user_id: uid, pin })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === "success") {
+                    authToken = data.token;
+                    currentUser = data.user;
+                    localStorage.setItem("spy_eye_auth_token", authToken);
+                    localStorage.setItem("spy_eye_user", JSON.stringify(currentUser));
+                    onLoginSuccess();
+                } else {
+                    errEl.innerText = data.message || "Login failed.";
+                }
+            } catch (e) {
+                errEl.innerText = "Server se connect nahi ho paaya. Render status ya API URL check karo.";
+            }
+        }
+
+        function onLoginSuccess() {
+            document.getElementById("loginGate").style.display = "none";
+            document.getElementById("mainAppContent").style.display = "block";
+            document.getElementById("activeUserLabel").innerText = `👤 ${currentUser.name} (${currentUser.role.toUpperCase()})`;
+            document.getElementById("adminUsersBtn").style.display = currentUser.role === "admin" ? "flex" : "none";
+
+            renderFavChips();
+            refreshAllFavPrices();
+            loadAlertSettingsFromBackend();
+            loadUniverseParts();
+            updateContextBanner("Ready to Scan");
+        }
+
+        async function logoutUser() {
+            try {
+                await fetch(`${backendUrl}/api/logout`, { method: "POST", headers: authHeaders() });
+            } catch (e) {}
+            handleUnauthorized();
+        }
+
+        function toggleAdminUsersModal() {
+            if (!currentUser || currentUser.role !== "admin") return;
+            const m = document.getElementById("adminUsersModal");
+            const opening = m.style.display !== "flex";
+            m.style.display = opening ? "flex" : "none";
+            if (opening) loadAdminUsers();
+        }
+
+        async function loadAdminUsers() {
+            const listEl = document.getElementById("adminUsersList");
+            listEl.innerHTML = `<div style="color:var(--text-sub); font-size:12px;">Loading users...</div>`;
+            try {
+                const res = await fetch(`${backendUrl}/api/admin/users`, { headers: authHeaders() });
+                if (res.status === 401 || res.status === 403) return handleUnauthorized();
+                const data = await res.json();
+                const users = data.users || [];
+                if (!users.length) {
+                    listEl.innerHTML = `<div style="color:var(--text-sub); font-size:12px;">Abhi koi user add nahi hai.</div>`;
+                    return;
+                }
+                listEl.innerHTML = users.map(u => `
+                    <div class="user-item-card">
+                        <div class="user-item-top">
+                            <div>
+                                <b>${u.name}</b> <span style="color:var(--text-sub);">(@${u.user_id})</span>
+                                <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--pill-active);">PIN: ${u.pin}</div>
+                            </div>
+                            <span style="font-size:11px; font-weight:700; color:${u.active ? 'var(--green-active)' : 'var(--red-active)'};">
+                                ${u.active ? 'ACTIVE' : 'DISABLED'}
+                            </span>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="mini-btn" style="background:#0284c7; color:#fff;" onclick="copyUserLogin('${u.user_id}', '${u.pin}')">📋 Copy Login</button>
+                            <button class="mini-btn" style="background:#334155; color:#fff;" onclick="toggleUserActive('${u.user_id}', ${!u.active})">
+                                ${u.active ? 'Disable' : 'Enable'}
+                            </button>
+                            <button class="mini-btn" style="background:var(--red-active); color:#fff;" onclick="deleteUser('${u.user_id}')">🗑 Remove</button>
+                        </div>
+                    </div>
+                `).join("");
+            } catch (e) {
+                listEl.innerHTML = `<div style="color:var(--red-active); font-size:12px;">Failed to load users.</div>`;
+            }
+        }
+
+        function copyUserLogin(uid, pin) {
+            const text = `SPY EYE Login\nApp: ${window.location.origin}\nUser ID: ${uid}\nPIN: ${pin}`;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => alert("Login details copied!"));
+            } else {
+                alert(text);
+            }
+        }
+
+        async function createNewUser() {
+            const name = document.getElementById("newUserName").value.trim();
+            const user_id = document.getElementById("newUserId").value.trim().toLowerCase();
+            const pin = document.getElementById("newUserPin").value.trim();
+
+            if (!pin || pin.length < 4) {
+                alert("PIN kam se kam 4 characters ka hona chahiye.");
+                return;
+            }
+
+            try {
+                const res = await fetch(`${backendUrl}/api/admin/users`, {
+                    method: "POST",
+                    headers: authHeaders({ "Content-Type": "application/json" }),
+                    body: JSON.stringify({ name, user_id, pin })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === "success") {
+                    document.getElementById("newUserName").value = "";
+                    document.getElementById("newUserId").value = "";
+                    document.getElementById("newUserPin").value = "";
+                    loadAdminUsers();
+                } else {
+                    alert(data.message || "Could not create user.");
+                }
+            } catch (e) {
+                alert("Network error while creating user.");
+            }
+        }
+
+        async function toggleUserActive(uid, nextActive) {
+            try {
+                const res = await fetch(`${backendUrl}/api/admin/users/${encodeURIComponent(uid)}`, {
+                    method: "PATCH",
+                    headers: authHeaders({ "Content-Type": "application/json" }),
+                    body: JSON.stringify({ active: nextActive })
+                });
+                if (res.ok) loadAdminUsers();
+            } catch (e) {}
+        }
+
+        async function deleteUser(uid) {
+            if (!confirm(`Remove user '${uid}'? Unka access turant band ho jayega.`)) return;
+            try {
+                const res = await fetch(`${backendUrl}/api/admin/users/${encodeURIComponent(uid)}`, {
+                    method: "DELETE",
+                    headers: authHeaders()
+                });
+                if (res.ok) loadAdminUsers();
+            } catch (e) {}
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem("gtf_eye_theme") || "dark";
+            if (savedTheme === "light") {
+                document.body.classList.add("light-theme");
+                document.getElementById("themeToggleBtn").innerText = "🌙";
+            }
+        }
+        function toggleTheme() {
+            document.body.classList.toggle("light-theme");
+            const isLight = document.body.classList.contains("light-theme");
+            document.getElementById("themeToggleBtn").innerText = isLight ? "🌙" : "☀️";
+            localStorage.setItem("gtf_eye_theme", isLight ? "light" : "dark");
+        }
+        initTheme();
+
+        function toggleUrlModal() {
+            const m = document.getElementById("urlModal");
+            m.style.display = m.style.display === "flex" ? "none" : "flex";
+        }
+        function saveBackendUrl() {
+            const val = document.getElementById("backendUrlInput").value.trim().replace(/\/$/, "");
+            if (val) {
+                backendUrl = val;
+                localStorage.setItem("gtf_eye_backend_url", backendUrl);
+            }
+            toggleUrlModal();
+        }
+
+        async function loadUniverseParts() {
+            try {
+                const res = await fetch(`${backendUrl}/api/universe_info`, { headers: authHeaders() });
+                if (res.status === 401) return handleUnauthorized();
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.status === "success" && Array.isArray(data.parts)) {
+                    const bar = document.getElementById("nsePartsBar");
+                    bar.innerHTML = `<span style="font-size:11px; color:var(--pill-active); font-weight:700; align-self:center; white-space:nowrap;">📦 Full NSE (${data.total_nse_stocks}):</span>` +
+                        data.parts.map(p => `
+                            <button class="sector-pill part-pill" data-sector="${p.key}" title="${p.label}">
+                                ${p.label}
+                            </button>
+                        `).join("");
+
+                    bar.querySelectorAll(".part-pill").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            document.querySelectorAll(".sector-pill").forEach(b => b.classList.remove("active"));
+                            btn.classList.add("active");
+                            currentSector = btn.getAttribute("data-sector");
+                            currentPage = 1;
+                            allScannedData = [];
+                            updateContextBanner(`Selected ${btn.innerText.trim()}`);
+                            executeScan(false, false);
+                        });
+                    });
+                }
+            } catch (e) {}
+        }
+
+        async function loadAlertSettingsFromBackend() {
+            try {
+                const res = await fetch(`${backendUrl}/api/alert_settings`, { headers: authHeaders() });
+                if (res.status === 401) return handleUnauthorized();
+                if (!res.ok) return;
+                const data = await res.json();
+                const isEnabled = Boolean(data.enabled);
+                document.getElementById("masterAlertSwitch").checked = isEnabled;
+                document.getElementById("alertSettingsBtn").className = isEnabled ? "icon-btn alert-active" : "icon-btn alert-disabled";
+
+                if (Array.isArray(data.allowed_timeframes)) {
+                    document.querySelectorAll(".tf-alert-check").forEach(cb => {
+                        cb.checked = data.allowed_timeframes.includes(cb.value);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleAlertModal() {
+            const m = document.getElementById("alertModal");
+            const opening = m.style.display !== "flex";
+            m.style.display = opening ? "flex" : "none";
+            if (opening) loadAlertSettingsFromBackend();
+        }
+
+        async function saveAlertSettings() {
+            const isEnabled = document.getElementById("masterAlertSwitch").checked;
+            const btn = document.getElementById("alertSettingsBtn");
+            btn.className = isEnabled ? "icon-btn alert-active" : "icon-btn alert-disabled";
+
+            const allowedTfs = [];
+            document.querySelectorAll(".tf-alert-check:checked").forEach(cb => allowedTfs.push(cb.value));
+
+            try {
+                const res = await fetch(`${backendUrl}/api/alert_settings`, {
+                    method: "POST",
+                    headers: authHeaders({ "Content-Type": "application/json" }),
+                    body: JSON.stringify({ enabled: isEnabled, allowed_timeframes: allowedTfs })
+                });
+                if (res.status === 403) alert("Sirf Admin alert settings change kar sakta hai.");
+            } catch (e) {}
+        }
+
+        async function testTelegramAlertDirect() {
+            try {
+                const res = await fetch(`${backendUrl}/api/test_alert`, { headers: authHeaders() });
+                const json = await res.json();
+                if (json.status === "success") {
+                    alert("✅ Success! Test message sent to your Telegram bot.");
+                } else {
+                    alert(`⚠️ Telegram error: ${json.message || JSON.stringify(json)}`);
+                }
+            } catch (e) {
+                alert("Cannot connect to server. Check Render status.");
+            }
+        }
+
+        function updateContextBanner(statusMsg = "") {
+            const textEl = document.getElementById("activeContextText");
+            const indEl = document.getElementById("scanIndicatorText");
+            textEl.innerText = `${currentSector.replace(/_/g, ' ')} (${currentTimeframe} - ${currentMode})`;
+            if (statusMsg) indEl.innerText = statusMsg;
+        }
+
+        function renderFavChips() {
+            const container = document.getElementById("favChips");
+            const keys = Object.keys(favouriteStocks);
+            document.getElementById("favCount").innerText = `${keys.length} saved`;
+            container.innerHTML = keys.map(sym => `
+                <div class="fav-chip">
+                    <span>${sym}</span>
+                    <span class="fav-chip-price" id="fav-price-${sym}">
+                        ${favouriteStocks[sym] > 0 ? '₹' + favouriteStocks[sym].toFixed(2) : 'Fetching...'}
+                    </span>
+                    <span class="remove-btn" onclick="removeFavStock('${sym}')" title="Remove">✕</span>
+                </div>
+            `).join("");
+        }
+
+        async function fetchSingleCmp(symbol) {
+            try {
+                const res = await fetch(`${backendUrl}/api/live_cmp/${symbol}`, { headers: authHeaders() });
+                if (res.status === 401) return handleUnauthorized();
+                const data = await res.json();
+                if (data.status === "success" && data.cmp) {
+                    favouriteStocks[symbol] = data.cmp;
+                    localStorage.setItem("gtf_fav_stocks_v2", JSON.stringify(favouriteStocks));
+                    const el = document.getElementById(`fav-price-${symbol}`);
+                    if (el) el.innerText = `₹${data.cmp.toFixed(2)}`;
+                }
+            } catch (e) {}
+        }
+
+        async function scanSingleTypedStock() {
+            const input = document.getElementById("favInput");
+            const val = input.value.trim().toUpperCase().replace(/\.NS$/, "");
+            if (!val) return;
+            updateContextBanner(`Scanning ${val} (${currentTimeframe})...`);
+            const container = document.getElementById("stocksGrid");
+            container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 48px; color: var(--text-sub);">Inspecting <b>${val}</b> on <b>${currentTimeframe}</b>...</div>`;
+            try {
+                const url = `${backendUrl}/api/scan?sector=SINGLE_SYMBOL&tf=${encodeURIComponent(currentTimeframe)}&mode=${encodeURIComponent(currentMode)}&symbols=${encodeURIComponent(val)}`;
+                const res = await fetch(url, { headers: authHeaders() });
+                if (res.status === 401) return handleUnauthorized();
+                const result = await res.json();
+                if (result.status === "success") {
+                    allScannedData = result.data || [];
+                    hasMorePages = false;
+                    updateContextBanner(allScannedData.length ? `Zone found in ${val}` : `No fresh zone in ${val}`);
+                    renderGrid();
+                }
+            } catch (e) {
+                updateContextBanner("Scan Failed");
+            }
+        }
+
+        async function addStockToFav() {
+            const input = document.getElementById("favInput");
+            const val = input.value.trim().toUpperCase().replace(/\.NS$/, "");
+            if (!val) return;
+            if (!favouriteStocks[val]) {
+                favouriteStocks[val] = 0;
+                localStorage.setItem("gtf_fav_stocks_v2", JSON.stringify(favouriteStocks));
+                renderFavChips();
+                input.value = "";
+                fetchSingleCmp(val);
+                if (currentSector === "Favourites") executeScan(true, false);
+            }
+        }
+
+        function removeFavStock(sym) {
+            delete favouriteStocks[sym];
+            localStorage.setItem("gtf_fav_stocks_v2", JSON.stringify(favouriteStocks));
+            renderFavChips();
+            if (currentSector === "Favourites") executeScan(true, false);
+        }
+
+        function refreshAllFavPrices() {
+            if (!authToken) return;
+            Object.keys(favouriteStocks).forEach(sym => fetchSingleCmp(sym));
+        }
+
+        document.querySelectorAll("#criteriaPillGroup .pill-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("#criteriaPillGroup .pill-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                currentCriteria = btn.getAttribute("data-val");
+                renderGrid();
+            });
+        });
+
+        document.querySelectorAll("#zonePillGroup .pill-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("#zonePillGroup .pill-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                currentZoneType = btn.getAttribute("data-val");
+                renderGrid();
+            });
+        });
+
+        document.querySelectorAll("#modePillGroup .pill-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("#modePillGroup .pill-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                currentMode = btn.getAttribute("data-val");
+                currentPage = 1;
+                allScannedData = [];
+                updateContextBanner("Mode Changed");
+                executeScan(false, false);
+            });
+        });
+
+        document.querySelectorAll("#sectorBar .sector-pill").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".sector-pill").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                currentSector = btn.getAttribute("data-sector");
+                currentPage = 1;
+                allScannedData = [];
+                updateContextBanner(`Selected ${currentSector.replace(/_/g, ' ')}`);
+                executeScan(false, false);
+            });
+        });
+
+        document.querySelectorAll("#timeframeBar .timeframe-pill-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("#timeframeBar .timeframe-pill-btn").forEach(t => t.classList.remove("active"));
+                btn.classList.add("active");
+                currentTimeframe = btn.getAttribute("data-tf");
+                currentPage = 1;
+                allScannedData = [];
+                updateContextBanner(`Selected ${currentTimeframe}`);
+                executeScan(false, false);
+            });
+        });
+
+        async function runManualScan() {
+            const btn = document.getElementById("manualScanBtn");
+            btn.innerText = "⏳ Scanning...";
+            currentPage = 1;
+            allScannedData = [];
+            await executeScan(true, false);
+            btn.innerText = "✅ Synced";
+            setTimeout(() => { btn.innerText = "⚡ Sync Scan"; }, 1500);
+        }
+
+        async function scanNextBatchPage() {
+            const btn = document.getElementById("loadMoreBtn");
+            btn.innerText = "⏳ Scanning Next 24 Stocks...";
+            currentPage += 1;
+            await executeScan(false, true);
+            btn.innerText = "Scan Next Batch (+24 Stocks)...";
+        }
+
+        async function executeScan(forceRefresh = false, appendMode = false) {
+            if (activeScanAbortController) {
+                activeScanAbortController.abort();
+            }
+            activeScanAbortController = new AbortController();
+
+            updateContextBanner(`Scanning Batch ${currentPage}...`);
+            const container = document.getElementById("stocksGrid");
+            const loadBox = document.getElementById("loadMoreBox");
+
+            if (!appendMode) {
+                loadBox.style.display = "none";
+                container.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 48px; color: var(--text-sub);">
+                        Scanning <b>${currentSector.replace(/_/g, ' ')}</b> (Batch ${currentPage}) on <b>${currentTimeframe}</b> (${currentMode})...
+                    </div>
+                `;
+            }
+
+            try {
+                let customParam = currentSector === "Favourites" ? Object.keys(favouriteStocks).join(",") : "";
+                const url = `${backendUrl}/api/scan?sector=${encodeURIComponent(currentSector)}&tf=${encodeURIComponent(currentTimeframe)}&mode=${encodeURIComponent(currentMode)}&symbols=${encodeURIComponent(customParam)}&page=${currentPage}&refresh=${forceRefresh}`;
+                const response = await fetch(url, { headers: authHeaders(), signal: activeScanAbortController.signal });
+                if (response.status === 401) return handleUnauthorized();
+                const result = await response.json();
+
+                if (result.status === "success") {
+                    const incoming = result.data || [];
+                    if (appendMode) {
+                        const existingSyms = new Set(allScannedData.map(x => x.symbol));
+                        incoming.forEach(item => {
+                            if (!existingSyms.has(item.symbol)) allScannedData.push(item);
+                        });
+                    } else {
+                        allScannedData = incoming;
+                    }
+                    hasMorePages = Boolean(result.has_more);
+                    const cacheLabel = result.cached ? " (Cached)" : " (Live)";
+                    updateContextBanner(`Batch ${currentPage} • ${allScannedData.length} setups${cacheLabel}`);
+                    renderGrid();
+                } else {
+                    updateContextBanner("Scan Error");
+                }
+            } catch (err) {
+                if (err.name === "AbortError") return;
+                updateContextBanner("Connection Failed");
+                if (!appendMode) {
+                    container.innerHTML = `
+                        <div style="grid-column: 1 / -1; text-align: center; padding: 48px; color: var(--red-active);">
+                            Scanner request timed out or server is waking up. Tap <b>⚡ Sync Scan</b> again.
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function renderGrid() {
+            const container = document.getElementById("stocksGrid");
+            const loadBox = document.getElementById("loadMoreBox");
+
+            const filtered = allScannedData.filter(item => {
+                const matchZone = (currentZoneType === "ALL") || (item.zone_type === currentZoneType);
+                const matchCriteria = (currentCriteria === "ALL") || (item.status && item.status.includes(currentCriteria));
+                return matchZone && matchCriteria;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 48px; color: var(--text-sub);">
+                        No matching setups in Batch ${currentPage} on <b>${currentTimeframe}</b>. ${hasMorePages ? 'Tap <b>Scan Next Batch</b> below to check remaining stocks.' : ''}
+                    </div>
+                `;
+            } else {
+                container.innerHTML = filtered.map((stock, idx) => {
+                    const isDemand = stock.zone_type === "Demand";
+                    return `
+                        <div class="stock-box" data-stock-idx="${idx}">
+                            <div class="stock-box-name">${stock.symbol}</div>
+                            <span class="stock-box-badge ${isDemand ? 'badge-demand' : 'badge-supply'}">
+                                ${stock.pattern} • ${stock.score || '7/7'}
+                            </span>
+                            <span class="stock-box-sub">${stock.status} • ${stock.proximity}%</span>
+                        </div>
+                    `;
+                }).join("");
+
+                container.querySelectorAll(".stock-box").forEach(card => {
+                    card.addEventListener("click", () => {
+                        const idx = Number(card.getAttribute("data-stock-idx"));
+                        if (!Number.isNaN(idx) && filtered[idx]) {
+                            openInspector(filtered[idx]);
+                        }
+                    });
+                });
+            }
+
+            loadBox.style.display = hasMorePages ? "flex" : "none";
+        }
+
+        function openInspector(stock) {
+            document.getElementById("modalStockSymbol").innerText = stock.symbol;
+            const badge = document.getElementById("modalZoneBadge");
+            badge.innerText = `${stock.zone_type} (${stock.pattern})`;
+            badge.className = `stock-box-badge ${stock.zone_type === 'Demand' ? 'badge-demand' : 'badge-supply'}`;
+
+            document.getElementById("modalMode").innerText = stock.mode || currentMode;
+            document.getElementById("modalTrend").innerText = stock.trend || "SIDEWAYS";
+            document.getElementById("modalStatus").innerText = stock.status;
+            document.getElementById("modalFreshness").innerText = stock.freshness || "Fresh (Untested)";
+            document.getElementById("modalCmp").innerText = `₹${Number(stock.cmp).toFixed(2)}`;
+            document.getElementById("modalProximal").innerText = `₹${Number(stock.proximal).toFixed(2)}`;
+            document.getElementById("modalDistal").innerText = `₹${Number(stock.distal).toFixed(2)}`;
+            document.getElementById("modalTarget").innerText = `₹${Number(stock.target).toFixed(2)}`;
+            document.getElementById("modalProximity").innerText = `${stock.proximity}%`;
+            document.getElementById("modalScore").innerText = stock.score || "7/7";
+
+            document.getElementById("modalChartBtn").href = `https://in.tradingview.com/chart/?symbol=NSE:${stock.symbol}`;
+            document.getElementById("inspectorModal").style.display = "flex";
+        }
+
+        function closeInspector() {
+            document.getElementById("inspectorModal").style.display = "none";
+        }
+
+        async function checkExistingSession() {
+            if (!authToken || !currentUser) return;
+            try {
+                const res = await fetch(`${backendUrl}/api/session`, { headers: authHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.authenticated && data.user) {
+                        currentUser = data.user;
+                        localStorage.setItem("spy_eye_user", JSON.stringify(currentUser));
+                        onLoginSuccess();
+                        return;
+                    }
+                }
+                handleUnauthorized();
+            } catch (e) {}
+        }
+
+        window.onload = () => {
+            checkExistingSession();
+            setInterval(refreshAllFavPrices, 30000);
+        };
+    </script>
+</body>
+</html>
