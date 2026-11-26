@@ -621,7 +621,7 @@
             <div class="scanner-heading">SPY EYE Scanner</div>
             <div class="header-actions">
                 <button class="icon-btn" id="adminUsersBtn" style="display:none;" onclick="toggleAdminUsersModal()" title="Manage Users">👥</button>
-                <button class="icon-btn alert-disabled" id="alertSettingsBtn" onclick="toggleAlertModal()" title="Telegram Alerts">🔔</button>
+                <button class="icon-btn alert-disabled" id="alertSettingsBtn" style="display:none;" onclick="toggleAlertModal()" title="Telegram Alerts">🔔</button>
                 <button class="icon-btn" onclick="toggleUrlModal()" title="Server URL">🔗</button>
                 <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Theme">☀️</button>
                 <button class="icon-btn" onclick="logoutUser()" title="Logout">🚪</button>
@@ -891,14 +891,18 @@
         }
 
         function onLoginSuccess() {
+            const isAdmin = currentUser && currentUser.role === "admin";
             document.getElementById("loginGate").style.display = "none";
             document.getElementById("mainAppContent").style.display = "block";
             document.getElementById("activeUserLabel").innerText = `👤 ${currentUser.name} (${currentUser.role.toUpperCase()})`;
-            document.getElementById("adminUsersBtn").style.display = currentUser.role === "admin" ? "flex" : "none";
+            document.getElementById("adminUsersBtn").style.display = isAdmin ? "flex" : "none";
+            document.getElementById("alertSettingsBtn").style.display = isAdmin ? "flex" : "none";
 
             renderFavChips();
             refreshAllFavPrices();
-            loadAlertSettingsFromBackend();
+            if (isAdmin) {
+                loadAlertSettingsFromBackend();
+            }
             loadUniverseParts();
             updateContextBanner("Ready to Scan");
         }
@@ -1075,6 +1079,7 @@
         }
 
         async function loadAlertSettingsFromBackend() {
+            if (!currentUser || currentUser.role !== "admin") return;
             try {
                 const res = await fetch(`${backendUrl}/api/alert_settings`, { headers: authHeaders() });
                 if (res.status === 401) return handleUnauthorized();
@@ -1093,6 +1098,7 @@
         }
 
         function toggleAlertModal() {
+            if (!currentUser || currentUser.role !== "admin") return;
             const m = document.getElementById("alertModal");
             const opening = m.style.display !== "flex";
             m.style.display = opening ? "flex" : "none";
@@ -1100,6 +1106,7 @@
         }
 
         async function saveAlertSettings() {
+            if (!currentUser || currentUser.role !== "admin") return;
             const isEnabled = document.getElementById("masterAlertSwitch").checked;
             const btn = document.getElementById("alertSettingsBtn");
             btn.className = isEnabled ? "icon-btn alert-active" : "icon-btn alert-disabled";
@@ -1118,6 +1125,7 @@
         }
 
         async function testTelegramAlertDirect() {
+            if (!currentUser || currentUser.role !== "admin") return;
             try {
                 const res = await fetch(`${backendUrl}/api/test_alert`, { headers: authHeaders() });
                 const json = await res.json();
