@@ -1009,7 +1009,8 @@
         }
 
         function copyUserLogin(uid, pin) {
-            const text = `SPY EYE Login\nApp: ${window.location.origin}\nUser ID: ${uid}\nPIN: ${pin}`;
+            const appLink = `${window.location.origin}${window.location.pathname}`;
+            const text = `SPY EYE Scanner Access\nLink: ${appLink}\nUser ID: ${uid}\nPIN: ${pin}`;
             if (navigator.clipboard) {
                 navigator.clipboard.writeText(text).then(() => alert("Login details copied!"));
             } else {
