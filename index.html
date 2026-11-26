@@ -89,6 +89,27 @@
             font-size: 15px;
         }
 
+        .icon-btn svg {
+            width: 17px;
+            height: 17px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .logout-btn {
+            color: #fca5a5;
+            border-color: rgba(255, 82, 82, 0.35);
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 82, 82, 0.16);
+            color: var(--red-active);
+            border-color: var(--red-active);
+        }
+
         .icon-btn.alert-active {
             color: var(--green-active);
             border-color: rgba(0, 230, 118, 0.4);
@@ -624,7 +645,13 @@
                 <button class="icon-btn alert-disabled" id="alertSettingsBtn" style="display:none;" onclick="toggleAlertModal()" title="Telegram Alerts">🔔</button>
                 <button class="icon-btn" onclick="toggleUrlModal()" title="Server URL">🔗</button>
                 <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Theme">☀️</button>
-                <button class="icon-btn" onclick="logoutUser()" title="Logout">🚪</button>
+                <button class="icon-btn logout-btn" onclick="logoutUser()" title="Logout" aria-label="Logout">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                </button>
             </div>
         </header>
 
@@ -835,6 +862,7 @@
         let hasMorePages = false;
         let allScannedData = [];
         let activeScanAbortController = null;
+        let backGuardActive = false;
 
         let authToken = localStorage.getItem("spy_eye_auth_token") || "";
         let currentUser = JSON.parse(localStorage.getItem("spy_eye_user") || "null");
@@ -852,11 +880,28 @@
         function handleUnauthorized() {
             authToken = "";
             currentUser = null;
+            backGuardActive = false;
             localStorage.removeItem("spy_eye_auth_token");
             localStorage.removeItem("spy_eye_user");
             document.getElementById("mainAppContent").style.display = "none";
             document.getElementById("loginGate").style.display = "flex";
         }
+
+        function enableSessionBackGuard() {
+            if (backGuardActive) return;
+            backGuardActive = true;
+            try {
+                history.pushState({ spyEyeSession: true }, "", window.location.href);
+            } catch (e) {}
+        }
+
+        window.addEventListener("popstate", () => {
+            if (authToken && currentUser) {
+                try {
+                    history.pushState({ spyEyeSession: true }, "", window.location.href);
+                } catch (e) {}
+            }
+        });
 
         async function submitLogin() {
             const uid = document.getElementById("loginUserId").value.trim().toLowerCase();
@@ -897,6 +942,7 @@
             document.getElementById("activeUserLabel").innerText = `👤 ${currentUser.name} (${currentUser.role.toUpperCase()})`;
             document.getElementById("adminUsersBtn").style.display = isAdmin ? "flex" : "none";
             document.getElementById("alertSettingsBtn").style.display = isAdmin ? "flex" : "none";
+            enableSessionBackGuard();
 
             renderFavChips();
             refreshAllFavPrices();
@@ -911,6 +957,9 @@
             try {
                 await fetch(`${backendUrl}/api/logout`, { method: "POST", headers: authHeaders() });
             } catch (e) {}
+            document.getElementById("loginUserId").value = "";
+            document.getElementById("loginPin").value = "";
+            document.getElementById("loginErrorMsg").innerText = "";
             handleUnauthorized();
         }
 
